@@ -7039,3 +7039,180 @@ Asked what "free" actually means for each service, so all three were checked aga
 ### Not done (the owner's side)
 The accounts and the domain are the owner's to create — nobody else should enter their card or passwords. The server steps start once those exist.
 
+
+## ✅ BATCH #58 — The gaps from the owner's feature check (2026-11-09)
+The owner listed 12 features to check. Four were already there: dark/light mode in the admin, themes per storefront, notify me, and the blog. The Facebook-to-website landing-page funnel also existed. This batch fills the gaps the owner confirmed.
+
+### Customers
+- **Other names** (`Customer.otherNames`): one customer per phone (the owner's choice). A New order for a known phone with another name adds that name (`customer.rules withOtherName`; own name and repeats skipped, last 10 kept). The names show on the customer and the search finds them (exact name).
+- **Profile links** (`Customer.social`): Facebook, Instagram, WhatsApp, TikTok and website, on Create customer and in "Profile links" on the customer's page, which also edits "came from" and the other names.
+- **Came from:** Messenger, TikTok, Daraz, website and referral were added.
+- **Phone check:** `GET /api/admin/customers/by-phone`. Create customer shows "This number belongs to …" and won't make a duplicate (the API refused one already). New order already matched by phone.
+
+### Split payment
+- **New order:** "Paid now in parts" takes up to 5 lines (cash, bKash, Nagad, Rocket, bank). Each is recorded as paid; the rest stays cash on delivery. The lines are checked before the order is saved: they can't add up to more than the order, wallet lines need a transaction ID, and one can't be reused.
+- **Cash payments:** a new `cash` payment record (`PaymentsService.recordCash`, `POST /admin/orders/:id/payments/cash`). "Record a payment" on the order page now offers Cash, and shows on COD orders too.
+- **One rule for "paid before delivery":** `payments.rules prepaidOf` covers checked transfers, online payments and cash. It's used for the payment status, for the cash a parcel collects (`codStillDue`), and for the cash recorded when an order is delivered without a parcel.
+  - **Bug fixed with it:** before, a COD order with an advance asked the courier to collect the full total, or nothing once it was partly paid. Marking it delivered also left it "partly paid".
+
+### Manual orders
+- **Badge and filter:** a "Manual" badge on the order list and a "Manual orders only" filter (`manual=true`: entered by staff).
+- **Delivery on the form:** New order asks how it goes out: by courier (which account, saved as the order's courier), own delivery, or pickup (`Order.deliveryBy`). The order page shows it, and the parcel form starts on Own delivery when chosen.
+
+### Activity log
+- **Who acted:** entries now say who: `actorType` staff, platform or system, with `actorName`.
+- **Platform team:** their changes under `/api/super` are logged by `superAuditMiddleware`. Changes to one store go in that store's log; platform-wide ones have no store (`AuditLog.storeId` is now optional). Signing in as a store names the person. Older platform entries were marked by the migration.
+- **System:** `logSystem()` records parcel status changes from couriers, online payments, cart reminders sent, SMS campaigns started and sent, and high-risk orders put on hold.
+- **Where it shows:** Settings → Activity log has a "Who" filter. The super admin's log names the platform team member or the system job.
+
+### Storefront
+- **Compare up to 4:** `storefront-base lib/compare.ts` keeps the list in the browser, and it updates across tabs.
+  - A compare button on product cards and the product page; a 5th product is refused.
+  - A bottom bar with thumbnails.
+  - `/compare` shows price, rating, stock, sizes and colours, category, every detail row and a short description.
+- **Back to top:** it appears after a screen of scrolling, above the chat button, and both sit above the compare bar while it shows.
+- **Landing page shortcut:** "Make landing page" on a published product opens a new landing page filled in from the product: name, headline, short text, first picture as the hero, the description and the other pictures as blocks.
+
+### Mobile check (done in the browser this time)
+Docker and the API ran on this PC (Postgres was also published on port 5433, which the local `.env` expects, through a scratchpad override; no repo file changed). At 375 px wide:
+- **No page scrolls sideways:** home, products, a product, cart, compare, contact, search, track, wishlist, flash sale and blog.
+- **One fault fixed:** on product cards the struck-out old price ran past the card's edge (home page and product list). The price row now wraps.
+- **Compare bar and back-to-top:** both seen working, in Bangla.
+
+### Migration
+- `20261117090000_customer_names_split_pay_activity`: `Customer.otherNames` and `social`, `Order.deliveryBy`, `AuditLog.actorType` and `actorName`, `AuditLog.storeId` optional, and the platform-entry backfill.
+- It's named after Batch 57's so every database applies it in order. It was applied to the dev database here.
+
+### Checked
+- **Typecheck:** passes in all 11 packages.
+- **Builds:** the storefront and store-admin production builds pass.
+- **Tests without a database:** 70 files and 868 tests pass. New: `batch58.test.ts` (other names, profile links, paid before delivery, COD still due, naming platform actions).
+- **Bangla check:** passes.
+- **Not run:** the new `batch58.db.test.ts` (split payment and the parcel's COD, the over-total refusal, other names, a system log entry), and the admin screens in a browser. `TESTING_CHECKLIST.md` section L lists them.
+
+---
+
+## ✅ BATCH 58 CHECKS — DB test, full suite and the admin screens (2026-11-09)
+The checks Batch 58 left open were run on this PC (Docker Postgres/Redis, API on 4000, store admin on 3101, signed in as the seed owner).
+
+### Database tests
+- **`batch58.db.test.ts`:** 4/4 pass on `ecom_test` (migration applied there first). Two fixes in the test itself:
+  - It used admin id 1, which doesn't exist in `ecom_test`, so the payment note's foreign key failed. It now creates its own owner and role, and removes them afterwards.
+  - It expected the courier to collect ৳2560 − ৳1500, leaving out the default 15% VAT the store adds when it has no tax rules (`shipping.repository.ts`). It now compares with the order's own total. The code was right: ৳2944 − ৳1500 = ৳1444.
+- **Full API suite on real Postgres:** 117 files, 1105 tests, all pass.
+
+### Bug fixed — a name nobody typed was saved as an "other name"
+New order for a known phone with only a first name ("Rafi") saved "Rafi Ahmed" — the delivery name falls back to the account's last name, and `manual-order.ts` built the other name from it. Now, when staff type a first name, only what they typed is used. The DB test covers it (first name alone stays alone).
+
+### Small fix — React warning on every order page
+The parcels card put the status badge (a `<div>`) inside a `<p>` (`CardDescription`), which React reports as a hydration error. It's a `<div>` with the same look now. (From September, not Batch 58.)
+
+### Seen working in the admin (checklist L)
+- **Customers → Add:** a known phone shows "This number belongs to Ayesha Rahman (0 orders)" with Open customer, and Create is off. A new customer saves its source (TikTok) and links; the page opens `https://facebook.com/test.b58` and `https://wa.me/8801799958058`. Profile links adds an other name ("Also ordered as").
+- **New order:** the phone match note shows. ৳500 cash + ৳1,000 bKash with own delivery saved as partly paid, `deliveryBy=own`, two verified records. The order page shows "Goes out: Own delivery" and "৳1,950 due"; the parcel form starts on Own delivery with ৳1,950 to collect.
+- **Record a payment** on that COD order starts on Cash with ৳1,950; recording it made the order Paid.
+- **Orders:** Manual badge; "Manual orders only" (under Filters) left 8 orders, all manual.
+- **Activity log:** my test actions are listed under the owner's name; Who offers Staff / Platform team / System, and a system entry shows as "System · Steadfast".
+
+### Not checked
+- A platform-team change showing as "Platform team" (needs the super admin), "Make landing page", and the phone check on a real phone.
+- **Search:** an other name is found only when typed in full ("Rafi" doesn't find "Rafi Ahmed"), as Batch 58 noted.
+
+### Checked
+- Typecheck (api, store-admin) passes. Unit tests: 69 files, 846 tests pass (one run had a single failure that didn't repeat).
+
+---
+
+## ✅ BATCH #59 — Pages the owner's list was missing (2026-11-10)
+The owner sent a list of about 60 storefront pages to check. Nearly all existed (some as parts of one page: the checkout steps, and the account's profile, password and settings). This batch fills the gaps the owner agreed to.
+
+**Decided not to build:** a phone code before a guest order (the owner confirms early orders by phone, and checkout should stay easy), a Recently Viewed page (the strip on the product page stays), a confirm-your-email step, and a separate Payment Failed page (the order page shows the result).
+
+### Error page (500)
+- **Storefront:** `app/error.tsx` shows "Something went wrong" inside the usual header and footer, in Bangla too, with Try again and Home. `app/global-error.tsx` covers a crash of the layout itself (plain styles, both languages on one page).
+- **Store admin:** `(dashboard)/error.tsx` keeps the menu and offers Try again.
+- All three report to Sentry when a DSN is set.
+
+### Default pages and footer links
+- **New stores** (`content/default-pages.ts`) now start with About Us, Shipping Policy and Return & Refund Policy as well as Privacy Policy and Terms of Service. One Return & Refund page covers "return policy" and "refund policy".
+- **Default footer** (used when a store hasn't set its own): Shipping and Returns pointed at `/shipping` and `/returns`, and Careers and Press at pages that never existed. They now point at `/shipping-policy` and `/return-policy`; Careers and Press are gone; Privacy and Terms were added; the fashion-only category column became a Shop column (All Products, New Arrivals, Best Sellers, Trending Now).
+- **Dev store:** the missing About page was added by hand (the seed adds it on a fresh database).
+- `compare` was added to the layout's list of built-in pages, so a menu link to it isn't dropped.
+
+### My reviews
+- **API:** `GET /api/storefront/account/reviews` (`StorefrontEngagement.myReviews`) returns:
+  - `toReview`: products from delivered or completed orders with no review yet, each once, newest order first (`engagement.rules waitingForReview`). Unpublished products and ones with reviews turned off are left out.
+  - `reviews`: what the customer wrote, with photos, the shop's reply, and whether it is shown or waiting.
+- **Storefront:** `/account/reviews`, linked in the account menu. "Write a review" opens the product page at `#reviews`, which now opens the Reviews tab (the rating link under the product title used the same address and went nowhere before).
+
+### Product views
+- **Trending:** a new sort, `trending` (`byTrending`): units sold in the last 7 days first (cancelled, failed and refunded orders left out), then all-time sales, then newest. A quiet week still shows a full list, in best-seller order.
+- **Titled views of the product list:** `/products?sort=newest` (New Arrivals), `?sort=popular` (Best Sellers), `?sort=trending` (Trending Now) and `?featured=true` (Featured Products; the page didn't read `featured` before). Moving between views by link updates the list.
+- **Home page blocks:** the Products block gained "The whole shop" as a source and "Trending" as an order, so a Best Sellers or Trending block is that block with those two choices. No new block types were needed.
+
+### Bug fixed — account pages scrolled sideways on a phone
+The account menu is a row that scrolls sideways on small screens, but its container (`aside` in `account/_components.tsx`) could grow to the row's full width and stretched the whole page to 960 px. `min-w-0` on the container keeps the scrolling inside the row. It affected every account page; Batch 58's phone check hadn't covered them.
+
+### Checked
+- **Typecheck:** all 11 packages.
+- **Unit tests:** 69 files, 851 tests (new: trending order, waiting-for-review, the whole-shop trending block).
+- **Bangla check:** passes (17 new strings).
+- **Database test** (`batch59.db.test.ts` on `ecom_test`): 3/3 — trending against best-seller order with a cancelled order ignored; My Reviews before and after writing a review; reviews turned off.
+- **In the browser:** the four views with their titles (Featured showed 4 of 12), every footer link, My Reviews signed in as a seed customer, "Write a review" opening the Reviews tab, the error page (with a temporary crashing page, since removed), and the account pages at 375 px.
+- **Not checked:** the Products block's new options in the admin editor (only the API's validation), a new store getting the five pages through the super admin, and the admin error page.
+
+---
+
+## ✅ BATCH #60 — Phones first: the storefront at 360 and 320 px (2026-11-11)
+The owner expects about 95% of shoppers on phones, so every storefront page was measured at 360 px (the usual Android width) and 320 px (the narrowest phones), and the key pages were looked at on a 360 px screen. The plan was approved in full.
+
+### What the check found
+- **Scrolled sideways at 360 px:** the cart (385 px wide), the order-received page (the five-step bar, 429 px) and the account's order page (363 px).
+- **Product page:** thumbnails took a quarter of the width, a 110 px gap sat under the photo, the three trust boxes overflowed, and the name and price came after all of it.
+- **Checkout:** about 8,100 px tall, with "Place order" about 6,100 px down.
+- **Smaller things:** form fields at 14 px (iPhones zoom the page on fields under 16 px), banner arrows over the headline, trust badges in two narrow columns, 16 px tap targets, 9-10 px text, and at 320 px a header 1 px too wide plus three more pages overflowing.
+
+### Fixed
+- **Sideways scroll:** one-column grids are now `grid-cols-1` (a bare `grid` lets the column grow to its widest content) on the cart, checkout and order-received pages; the order page's button row wraps; the cart's two buttons wrap.
+- **Step bar** (`CheckoutStepper`): the label sits under its circle, and on phones only the current step is named.
+- **Product page on phones:** the photo is full width with the thumbnails in a row under it (Swiper turns them into the left column at 768 px), no gap, then the name, price and options, then the trust boxes (icon above text).
+- **Fixed bottom bars on phones** (`_components/mobile-bar.tsx`, hidden from lg up):
+  - product page: Add to cart and Buy now (with no size picked, the page goes back to the options);
+  - cart: subtotal and Checkout;
+  - checkout: total and Place order (the two inline phone buttons were removed).
+  - The bar publishes its height as `--bar`: the page gets that much bottom padding, and the chat, back-to-top and compare buttons sit above it.
+- **Compare on phones:** the full-width bar is now a small "Compare (2)" button in the corner the chat button doesn't use; the bar with thumbnails stays from md up.
+- **Shorter checkout:** on phones, Company, Postcode and Address line 2 open with "Add company, postcode or more address details" (a filled field always shows). Delivery choices show the first three plus the fastest and the chosen one, with "Show all N delivery options" (all screen sizes). The page went from about 8,100 px to about 5,400 px.
+- **Fields:** 16 px on phones (one rule in `globals.css`), which stops the iPhone zoom.
+- **Home:** banner arrows hidden on phones (swipe still works); trust badges one per row.
+- **Tap targets and text:** bigger "Change" link, cart quantity buttons (40 px), back links and language button; 9-11 px text raised to 12 px across the storefront, except the small count bubbles.
+- **320 px:** tighter header gaps; the waiting-for-review card wraps.
+
+### Checked
+- **Measured again:** 30 pages at 360 px and 320 px, signed in with an item in the cart: none scrolls sideways and nothing is cut off. Login, register and forgot-password measured at 360 px before the changes (fit).
+- **Seen at 360 px:** product page, cart, checkout, home.
+- **Typecheck:** all 11 packages. **Storefront production build:** passes. **Bangla check:** passes (2 new strings).
+- **Not checked:** a real phone and iPhone Safari; the open cart drawer, filters and quick view; a single gift box and a landing page (none in the dev data); forms with the keyboard up; the step bar by eye (measured only). Checkout is still about seven screens long on a phone, though the order button is now always on screen.
+
+---
+
+## ✅ ADMIN CHECKS — the open items from Batches 58 and 59 (2026-11-11)
+The five admin checks left open in checklist sections L and M were done in the browser on this PC (API, store admin and super admin running; seed owner and seed platform accounts).
+
+### Bug fixed — "Make landing page" and "View on store" never showed
+The product editor loads a product with its status in capitals (`catalog-api-slice fromApiProduct` → "PUBLISHED"), but the header buttons tested `status === "published"`. So Batch 58's "Make landing page" button, and the older "View on store" button beside it (and the one in the Publish box), never appeared for any product. The three tests now compare with "PUBLISHED". Batch 58 had noted this button as not checked; it had never been visible.
+
+### Seen working
+- **Make landing page:** from a published product, the new landing page starts with the product, headline, name, address and main picture filled in.
+- **Product row block:** in Online Store → Homepage, a new block offers "The whole shop" and "Trending (sold most this week)". Saved as "Trending now", the storefront home page shows 8 products with this week's seller first and "View all" going to `/products?sort=trending`.
+- **New store's pages:** a store made through the super admin started with About Us, Shipping Policy, Return & Refund Policy, Privacy Policy and Terms of Service, all published.
+- **Platform team in the store's log:** a store update made as the platform owner shows in that store's Settings → Activity log as "Platform team · Platform Owner", and Who = Platform team lists only it. Creating the test store was logged the same way against the new store.
+- **Admin error page:** a page that throws shows "This page couldn't be shown" with Try again and Dashboard, and the menu stays (seen with a temporary page, since removed).
+
+### Notes
+- **Deleting a store in the super admin suspends it.** The test store was then removed from the dev database by hand, with its owner and pages.
+- **The dev store's home page now has a "Trending now" block** (dev data only).
+- **Dev-only oddity:** with three Next dev servers running, the storefront reloaded every second until its dev server was restarted. Nothing in the app code caused it; it did not come back.
+
+### Checked
+- Typecheck (store-admin) passes.

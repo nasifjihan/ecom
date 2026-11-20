@@ -12,6 +12,7 @@ import { SalesCodeCapture } from "@/lib/sales-code";
 import { CartSync } from "@/lib/saved-cart";
 import { shopClosed } from "@/lib/maintenance";
 import { ChatButton } from "./_components/chat-button";
+import { CompareTray } from "./_components/compare-tray";
 
 const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3100";
 
@@ -19,7 +20,7 @@ const isExternal = (url: string) => /^https?:/i.test(url);
 
 /** Storefront pages that exist in code rather than in the CMS (Content > Pages). */
 const STATIC_PATHS = new Set([
-  "account", "app-icon", "blog", "brands", "cart", "categories", "checkout", "faq",
+  "account", "app-icon", "blog", "brands", "cart", "categories", "checkout", "compare", "faq",
   "feeds", "flash-sale", "gift-boxes", "lp", "newsletter", "preview", "products", "s",
   "search", "track", "wishlist",
 ]);
@@ -248,6 +249,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SalesCodeCapture />
           <CartSync />
           <ChatButton settings={site?.chatButton} />
+          <CompareTray chatSide={site?.chatButton?.enabled ? site.chatButton.side : null} />
         </Providers>
         </>
         )}
