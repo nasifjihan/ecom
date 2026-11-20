@@ -7030,6 +7030,12 @@ Most of the deployment machinery already existed (`docker-compose.prod.yml`, `do
 - **The demo shop can't run on the planned test server as written.** `scripts/demo/index.ts` refuses when `NODE_ENV=production` unless `PRODUCTION_REHEARSAL=on`, and section 11 says never to set that on a real server — yet the plan calls for the demo on the real test server. Step 9 now gives both routes and the trade-off: set the switch while testing and **remove it before trading**, or skip the demo and fill the shop by hand.
 - **Oracle has two firewalls.** The console's Security List must allow 80/443 as well as `ufw` on the machine; the existing guide only mentioned `ufw`. Also recorded: a private GitHub repository makes the `raw.githubusercontent.com` download commands return 404, so the files must be copied with `scp` instead.
 
+### The free-tier numbers re-checked (2026-11-03)
+Asked what "free" actually means for each service, so all three were checked against the providers' own pages rather than the guide's October figures — and one had gone stale:
+- **Oracle's Always Free ARM server is now 2 OCPU / 12 GB, not 4 / 24.** Oracle halved it on 15 June 2026 with no announcement, and shut down instances that were over the new limit. The guide's section 0 and section 13 both said 4/24 and now say 2/12, with the story and the "older guides are wrong" warning, plus `API_REPLICAS=1` for a two-core box. Also recorded: 200 GB of boot + block storage **shared** across everything, 10 TB/month outbound, and free resources only in the home region.
+- **Cloudflare R2 is free forever within 10 GB/month** (1M writes, 10M reads), and downloads are never charged — not a trial, no expiry.
+- **Brevo's free plan doesn't expire** either: 300 emails a day, up to 100,000 contacts. The catch worth writing down for a shop is that the 300 is **shared between marketing and transactional email**, so order confirmations and any newsletter come out of the same pool, with a 1,000-message retry queue once the day's allowance is gone.
+
 ### Not done (the owner's side)
 The accounts and the domain are the owner's to create — nobody else should enter their card or passwords. The server steps start once those exist.
 

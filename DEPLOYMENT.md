@@ -50,6 +50,8 @@ Five web addresses, all on the one server:
 | `super.shop.com` | The super admin — you run the whole platform here |
 | `api.shop.com` | The API — the engine the three apps talk to; not for browsing |
 
+**One domain covers all five.** The last four are subdomains: unlimited, and free. You buy a second domain only when a shop insists on its own brand (say `myfashion.com`) instead of `fashion.shop.com` — until then every new store hangs off the same domain you bought once.
+
 ---
 
 ### Step 1 — Create the accounts (your side, roughly an hour)
@@ -58,6 +60,8 @@ Costs today: **the domain**. Oracle, Cloudflare R2 and Brevo all have free tiers
 
 Keep one notes file with everything you create here: the server's IP, the domain, bucket names, keys. You'll paste these into `.env` in step 5.
 
+**Only 1a needs the domain, and only 1a is urgent.** Everything else in this step can be done before you own one — the server, the buckets and the email account don't care what the domain is. What *does* wait for the domain: the DNS records (step 2), the three GitHub variables (step 3), Cloudflare's custom address for your photos, and verifying the domain in Brevo (its sender address can be confirmed without it, see 1d).
+
 **1a. Buy a domain.** Any registrar. About 1,200–1,500 BDT a year for a `.com`. Do **not** use a free subdomain (like DuckDNS): the admin and API addresses can't share login cookies on those, and sign-in breaks.
 
 **1b. An Oracle Cloud server (free).**
@@ -65,7 +69,8 @@ Keep one notes file with everything you create here: the server's IP, the domain
 2. Choose a **home region** near Bangladesh: Singapore or Mumbai.
 3. Create a compute instance:
    - **Image:** Ubuntu 24.04 (the ARM/aarch64 build),
-   - **Shape:** `VM.Standard.A1.Flex`, 4 OCPU / 24 GB RAM (that's the whole Always Free allowance),
+   - **Shape:** `VM.Standard.A1.Flex`, **2 OCPU / 12 GB RAM** — that is the whole Always Free ARM allowance. (It was 4 OCPU / 24 GB until Oracle quietly halved it on 15 June 2026 without announcing it. **Older guides still say 4/24 — don't budget on those.** Accounts that were over the new limit had their instances shut down.)
+   - **Storage:** the boot disk comes out of a shared **200 GB** allowance across all your boot and block volumes, so leave the boot volume at its 50 GB default.
    - **SSH keys:** let it create one and **download the private key file** — you need it to log in, and it can't be downloaded again.
 4. **Open the web ports.** Two firewalls are involved on Oracle, and both block HTTPS by default:
    - in the console: the instance's subnet → Security List → add ingress rules for **TCP 80** and **TCP 443** from `0.0.0.0/0`;
@@ -76,14 +81,14 @@ Keep one notes file with everything you create here: the server's IP, the domain
    ssh -i <your-key-file> ubuntu@<server-ip>
    ```
 
-   **Catches:** free ARM servers are sometimes "out of capacity" in a region — try again later or pick another region. Oracle may reclaim a free server that sits idle for a week; that stops being a risk once testers are using it.
+   **Catches:** free ARM servers are sometimes "out of capacity" in a region — try again later or pick another region. Oracle may reclaim a free server that sits idle for a week; that stops being a risk once testers are using it. **Always Free resources exist only in your home region**, so pick it aware that you can't move the free server somewhere else later. And with only 2 cores, set `API_REPLICAS=1` in `.env` (section 12) — six Node processes don't fit on two cores comfortably.
 
-**1c. Cloudflare R2 storage (free, 10 GB).** This holds product photos and the nightly database backups.
+**1c. Cloudflare R2 storage (free, 10 GB, no time limit).** This holds product photos and the nightly database backups. The free allowance is per month and renews forever — it isn't a trial: **10 GB stored**, **1 million writes** (Class A), **10 million reads** (Class B), and **no charge for downloads, ever**. Past 10 GB you pay about $0.015 per GB per month, which for photos and eleven database dumps is small. Note it applies to Standard storage only.
 1. Make a Cloudflare account, then R2 → **Create bucket** twice: `shop-media` (product photos) and `shop-backups` (database backups).
 2. On `shop-media`, turn on public access (the R2.dev address, or a custom domain like `media.shop.com`). `shop-backups` stays private.
 3. R2 → **Manage API tokens** → create one with access to both buckets. It gives you an **Access Key ID** and a **Secret Access Key**, plus your endpoint that looks like `https://<account-id>.r2.cloudflarestorage.com`.
 
-**1d. Brevo email (free, 300 emails a day).** Order confirmations and password resets go through this.
+**1d. Brevo email (free, 300 emails a day, no time limit).** Order confirmations and password resets go through this. The free plan doesn't expire and holds up to 100,000 contacts. **One limit to understand before launch: the 300 a day is shared between marketing campaigns and transactional email** — order and password emails draw from the same pool as any newsletter. Unused sends don't carry over to the next day, and once the day's 300 is used, transactional email goes to a retry queue of up to 1,000; anything past that is dropped. A small shop sends far fewer than 300 a day, so this is a ceiling to watch, not a problem to solve now — but it is the first thing to outgrow if the shop starts running email campaigns.
 1. Sign up at brevo.com, then **verify a sender address** (e.g. `no-reply@shop.com`) — Brevo won't send from an unverified address.
 2. SMTP settings: host `smtp-relay.brevo.com`, port `587`, and a **SMTP key** as the password.
 
@@ -113,6 +118,8 @@ At your registrar's DNS screen, add five **A records**, all pointing at the serv
 
 ### Step 3 — Let GitHub build the images
 
+> **Set these three variables before you push to `main`, not after.** If they're missing, the build still succeeds — but it falls back to `http://localhost:4000/api` and friends, so it bakes local addresses into the images. That costs you a full (~90-minute) build and leaves a `latest` tag pointing at localhost. If you push early on purpose, you must push again once the variables are set.
+
 1. In the GitHub repository: **Settings → Secrets and variables → Actions → Variables** tab, add three repository variables:
 
    | Variable | Value |
@@ -136,7 +143,7 @@ Log in (`ssh -i <your-key-file> ubuntu@<server-ip>`) and run, one block at a tim
 
 ```bash
 # Docker, the program that runs everything
-curl -fsSL https://get.docker.com | sh
+curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker $USER      # then sign out and back in for this to take effect
 
 # The machine's own firewall: only SSH and the web
@@ -538,10 +545,10 @@ The machine was the limit: the storefront used the most CPU, then the API copies
 ### The free setup
 | Need | Free option | Notes |
 |---|---|---|
-| **Server** | **Oracle Cloud "Always Free"**: ARM (Ampere), 4 CPU, 24 GB RAM, 200 GB disk | Above this guide's minimum (2 CPU / 4 GB). Runs `docker-compose.prod.yml` unchanged: API, worker, the four web apps, Postgres, Redis, Caddy with HTTPS. Pick the Singapore or Mumbai region |
+| **Server** | **Oracle Cloud "Always Free"**: ARM (Ampere), **2 CPU, 12 GB RAM**, 200 GB shared disk (boot + block), 10 TB/month outbound | Still above this guide's minimum (2 CPU / 4 GB), and runs `docker-compose.prod.yml` unchanged: API, worker, the four web apps, Postgres, Redis, Caddy with HTTPS. Set `API_REPLICAS=1`. Pick the Singapore or Mumbai region — free resources live only in your home region |
 | **Database** | **Postgres on that server**, as in sections 3–5 | A real production database, not a free hosted tier that sleeps or pauses |
-| **Backups** | **Cloudflare R2**: 10 GB free | Section 6's backup service sends to S3-style storage; R2 fits with no code change. Product photos can go there too, or stay on the server's disk |
-| **Email** | **Brevo** SMTP: 300 emails a day free | Order and password-reset emails |
+| **Backups** | **Cloudflare R2**: 10 GB/month free, forever, and no download charges | Section 6's backup service sends to S3-style storage; R2 fits with no code change. Product photos can go there too, or stay on the server's disk |
+| **Email** | **Brevo** SMTP: 300 emails a day free, forever | Order and password-reset emails, **sharing the 300 with any marketing campaign** |
 | **Domain** | **Buy one `.com`** (about 1,200–1,500 BDT a year) | The only cost. It can become the real shop's domain. Free subdomains (DuckDNS and similar) break sign-in: the admin and API addresses can't share cookies on them |
 | **Payment gateways** | Sandbox mode | With live HTTPS, gateway callbacks and webhooks work, which they can't on a local computer |
 
@@ -549,7 +556,7 @@ The machine was the limit: the storefront used the most CPU, then the API copies
 - **SMS:** every message costs a little; the providers charge per SMS.
 - **Courier test bookings:** check with each courier; some have test modes.
 
-**Check before signing up:** Oracle's, Cloudflare's and Brevo's free limits change over time; the numbers above are from October 2026.
+**Check before signing up:** Oracle's, Cloudflare's and Brevo's free limits change over time. The numbers above were checked again on **3 November 2026** — and Oracle's June 2026 cut is exactly the kind of change that makes this worth re-checking each time you come back to it.
 
 ### Steps
 1. **Your side:**
@@ -574,4 +581,5 @@ The machine was the limit: the storefront used the most CPU, then the API copies
 - **Capacity:** free ARM servers are sometimes "out of capacity" in a region; retry later, or try another region.
 - **Reclaiming:** Oracle may take back a free server that sits almost unused for a week. With testers on it that's unlikely, but keep R2 backups on.
 - **Fallback if Oracle doesn't work out:** a Hetzner ARM server, about 600–700 BDT a month, with the same setup.
-- **Server size:** 4 CPU suits `API_REPLICAS=2` (section 12). Run the load test there before launch.
+- **Server size:** 2 CPU means `API_REPLICAS=1` (section 12); with six Node processes on two cores, expect the load test's numbers to be modest. It is a test-grade box — fine for testers, and the reason the guide says to move to paid hosting when traffic needs it.
+- **Oracle cut the free allowance once already:** from 4 CPU / 24 GB to 2 CPU / 12 GB on 15 June 2026, with no announcement — instances over the new limit were shut down. Treat the amount as permanent-featured but not permanent-sized: keep R2 backups on, and expect to move to a paid server if the free one becomes the bottleneck.
