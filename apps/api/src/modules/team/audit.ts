@@ -69,13 +69,16 @@ export function auditMiddleware(req: Request, res: Response, next: NextFunction)
     if (READ_ONLY.test(routePath)) return;
     const { action, objectType } = describe(req.method, routePath);
     const params = Object.values(req.params ?? {}).filter(Boolean);
-    prisma.auditLog
-      .create({
+    try {
+      // Looked up before the write, so a failure here is caught like any other and the request
+      // is never disturbed. Awaiting it inside create()'s argument put it outside the catch.
+      const actorName = ctx.super ? await platformName(ctx.super.id) : null;
+      await prisma.auditLog.create({
         data: {
           storeId: ctx.storeId,
           adminId: ctx.super ? null : ctx.admin?.id ?? null,
           actorType: ctx.super ? "platform" : "staff",
-          actorName: ctx.super ? await platformName(ctx.super.id) : null,
+          actorName,
           action,
           objectType,
           objectId: params.join("/") || createdId || "",
@@ -88,8 +91,10 @@ export function auditMiddleware(req: Request, res: Response, next: NextFunction)
           ipAddress: ctx.ip ?? req.ip ?? null,
           userAgent: req.get("user-agent")?.slice(0, 300) ?? null,
         },
-      })
-      .catch((e: Error) => logger.warn({ err: e.message, action }, "Couldn't write the activity log"));
+      });
+    } catch (e) {
+      logger.warn({ err: (e as Error).message, action }, "Couldn't write the activity log");
+    }
   });
   next();
 }
@@ -128,13 +133,15 @@ export function superAuditMiddleware(req: Request, res: Response, next: NextFunc
     const onStore = routePath.startsWith("/api/super/stores");
     const storeIdRaw = onStore ? (req.params as { id?: string }).id ?? createdId : undefined;
     const storeId = storeIdRaw && /^\d+$/.test(storeIdRaw) ? BigInt(storeIdRaw) : null;
-    prisma.auditLog
-      .create({
+    try {
+      // Looked up before the write: outside the catch it escaped as an unhandled rejection.
+      const actorName = await platformName(ctx.super.id);
+      await prisma.auditLog.create({
         data: {
           storeId,
           adminId: null,
           actorType: "platform",
-          actorName: await platformName(ctx.super.id),
+          actorName,
           action: `super.${action}`,
           objectType,
           objectId: params.join("/") || createdId || "",
@@ -142,8 +149,10 @@ export function superAuditMiddleware(req: Request, res: Response, next: NextFunc
           ipAddress: ctx.ip ?? req.ip ?? null,
           userAgent: req.get("user-agent")?.slice(0, 300) ?? null,
         },
-      })
-      .catch((e: Error) => logger.warn({ err: e.message, action }, "Couldn't write the activity log"));
+      });
+    } catch (e) {
+      logger.warn({ err: (e as Error).message, action }, "Couldn't write the activity log");
+    }
   });
   next();
 }

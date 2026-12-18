@@ -7216,3 +7216,17 @@ The product editor loads a product with its status in capitals (`catalog-api-sli
 
 ### Checked
 - Typecheck (store-admin) passes.
+
+---
+
+## ✅ PULL VERIFICATION — Batches 58–60 re-run on this PC (2026-11-20)
+The work of Batches 58, 59 and 60 was done on another machine and pulled here. Nothing of ours was lost: the merge brought in 102 files (2,307 insertions, 220 deletions) and every earlier change of ours survived (the review's "Skip" rows, the CI `linux/arm64` build, the deployment doc). The new migration `20261117090000_customer_names_split_pay_activity` was applied to both `ecom_platform` and `ecom_test` (both now at 60 migrations), and the client was regenerated. The whole API suite was then run here against `ecom_test`.
+
+### Two things the run found, both fixed
+- **A test went stale.** Batch 59 grew a new store's default pages from two to five (`default-pages.ts`), but the test still expected only the terms and privacy pages. The assertion now lists all five slugs (About, Shipping, Returns, Privacy, Terms) and the test is named "comes with the pages checkout and the footer link to".
+- **Two unhandled rejections in the activity log.** Batch 58 gave the log an `actorName`, and both audit middlewares awaited `platformName()` **inside** the `prisma.auditLog.create({ data: { … } })` argument. That runs before `create()` is called, so a failure there escaped the `.catch()` guard and surfaced as an unhandled rejection (seen when a test mocks Prisma without a `platformAdmin` model). Both middlewares now look the name up first and wrap the whole write in `try { … } catch`, so a failure becomes the intended "Couldn't write the activity log" warning and never disturbs the request.
+
+### Checked
+- **API suite on this PC:** 118 files, 1,113 tests passed, no unhandled errors.
+- **API typecheck:** passes.
+- **Left for the browser:** checklist section N (real phone / iPhone Safari, cart drawer, filters, quick view, a single gift box, a landing page, forms with the keyboard up) and the phone lines in L and M.

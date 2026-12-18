@@ -43,8 +43,15 @@ describe.skipIf(!runDb)("a new store (Postgres)", () => {
     ])
   }, 60_000) // loads the store module the first time (34 s once on a cold machine)
 
-  it("comes with the terms and privacy pages that checkout links to", async () => {
+  it("comes with the pages checkout and the footer link to", async () => {
     const pages = await prisma!.cmsPage.findMany({ where: { storeId, isPublished: true }, orderBy: { sortOrder: "asc" } })
-    expect(pages.map((p) => p.slug)).toEqual(["privacy-policy", "terms-of-service"])
+    // Batch 59: About, Shipping and Returns joined the two checkout links.
+    expect(pages.map((p) => p.slug)).toEqual([
+      "about",
+      "shipping-policy",
+      "return-policy",
+      "privacy-policy",
+      "terms-of-service",
+    ])
   })
 })

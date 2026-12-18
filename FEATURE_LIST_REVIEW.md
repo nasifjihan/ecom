@@ -6,6 +6,8 @@ Checked on 2026-10-29 against `main` (Batches 1–50 plus the store-isolation fi
 
 **Verified on 2026-11-02.** Every row that changed to ✅ was read back out of the code, not taken from the build notes: 50 claims across Batches 51–57, all 50 found, each with a file and line. Two wording corrections came out of it — "filter configuration" is a tick on each attribute rather than a separate settings screen, and "Reorder" lives on the order page (the first search missed it). The API suite passes on this commit: **115 files, 1095 tests**.
 
+**Updated 2026-11-20** after Batches 58, 59 and 60 (the work done on the other machine and pulled in). Three rows that had been left open are now built and show ✅: **product comparison**, **partial or split payments** and **My reviews** — comparison had been ruled "**No** (for fashion)" and split payments "Later (advance)", and both were built anyway. A fourth row changed wording rather than status: **trending** is no longer "folded into popular" — Batch 59 gave it its own sort. Everything else in these batches — customer social links and other names, the "Manual" order badge and filter, activity-log "who" (staff / platform / system), default policy pages, the error pages, and the phone layout at 360 and 320 px — sharpens features that were already ✅, so no other row moved. The incoming branch reported **117 files, 1105 tests** on its own machine; the same suite is being re-run here.
+
 **Legend:**
 - **Status:** ✅ we have it · 🟡 partly · ❌ missing · ➖ doesn't apply to us
 - **Add?:** **Yes** (soon) · **Later** (useful, not urgent) · **No** (with the reason) · **Skip** (dropped on the 2026-11-02 recheck) · **—** built
@@ -23,8 +25,8 @@ Checked on 2026-10-29 against `main` (Batches 1–50 plus the store-isolation fi
 - Round 4 (Dashboard, Product management, Category and catalog, Inventory, Order management): reviewed.
 - Round 5 (Returns, Shipping, Customers, Marketing, CMS, SEO, Reports): reviewed, no changes.
 - Round 6 (Payments and finance, Reviews and support, Users and security, Notifications, Settings, Marketplace, Advanced): reviewed. **Review complete.**
-- **Built:** Phase 1 (Batch 51), Phase 2 (Batch 52), Phase 3 (Batch 53), Phase 4 (Batch 54), Phase 5 (Batch 55), Phase 6 (Batch 56), Phase 7 (Batch 57). All seven phases are built, so every row they cover now shows ✅.
-- **Later and No rechecked (2026-11-02):** nothing on the **Later** list is needed before launch. Six items were dropped rather than deferred — a warranty field per product, exit-intent pop-ups, bundle products, digital products, subscriptions, and our own conversion-rate figure (Google Analytics gives it). One item moved up: price-drop alerts, from **No** to **Later**, because the back-in-stock alerts built in Batch 54 already store a product and a contact and send SMS or email. Everything else on the **No** list still stands. Tally: **0 needed now · 6 dropped · 34 stay Later**, and **35 of the 36 No decisions stand**.
+- **Built:** Phase 1 (Batch 51), Phase 2 (Batch 52), Phase 3 (Batch 53), Phase 4 (Batch 54), Phase 5 (Batch 55), Phase 6 (Batch 56), Phase 7 (Batch 57). All seven phases are built, so every row they cover now shows ✅. After the phases came three more batches — **Batch 58** (customer names and links, split payment, manual-order delivery, activity-log "who", compare), **Batch 59** (error pages, default policy pages, My reviews, the trending sort) and **Batch 60** (the storefront on phones, 360 and 320 px).
+- **Later and No rechecked (2026-11-02):** nothing on the **Later** list is needed before launch. Six items were dropped rather than deferred — a warranty field per product, exit-intent pop-ups, bundle products, digital products, subscriptions, and our own conversion-rate figure (Google Analytics gives it). One item moved up: price-drop alerts, from **No** to **Later**, because the back-in-stock alerts built in Batch 54 already store a product and a contact and send SMS or email. Everything else on the **No** list still stands. Tally: **0 needed now · 6 dropped · 34 stay Later**, and **35 of the 36 No decisions stand**. *(Two of those numbers move after Batches 58–60: **My reviews** left the Later list and **product comparison** left the No list, both now built — so it is **33 stay Later** and **34 of the 36 No decisions stand**.)*
 
 ---
 
@@ -53,7 +55,7 @@ Checked on 2026-10-29 against `main` (Batches 1–50 plus the store-isolation fi
 | Feature | Status | What we have | Add? | Why |
 |---|---|---|---|---|
 | Home page with hero banners, sliders, promo sections | ✅ | Block builder: hero slider, promo banner, image + text, 20 block types, saved sliders | — | |
-| Featured, new arrival, best seller, trending, on-sale sections | ✅ | Featured, new-arrival and on-sale blocks; product rail sorted by popular (best seller) or rating | — | "Trending" stays folded into popular, which is the same thing for a small shop |
+| Featured, new arrival, best seller, trending, on-sale sections | ✅ | Featured, new-arrival and on-sale blocks; product rails sorted by best selling, trending, newest, rating or biggest discount | — | Batch 59 took "Trending" out of "popular": it is now its own sort — sold most in the last week (`?sort=trending`) |
 | Mega menu or multi-level category navigation | ✅ | Categories nested several levels in the menu, each with an icon | — | A wide mega menu isn't needed (*owner's call*) |
 | Sticky header with search, cart, account | ✅ | | — | |
 | Breadcrumbs | ✅ | Product and category pages, plus breadcrumb data for Google | — | |
@@ -106,7 +108,7 @@ Checked on 2026-10-29 against `main` (Batches 1–50 plus the store-isolation fi
 | Social share buttons | ✅ | The phone's share menu, else a real copy of the link | — | |
 | "Notify me when back in stock" | ✅ | A "Notify me" button on every sold-out product or size; the shopper gets an SMS or email when it is back | — | Popular sizes sell out, and this wins the sale back (*owner's call*) |
 | Price drop alerts | ❌ | | Later | The back-in-stock alerts built in Batch 54 already store a product and a contact and send SMS or email, so this is a small step from there |
-| Product comparison | ❌ | The database has an unused `CompareItem` table | **No** (for fashion) | Comparison helps with electronics specs, not clothes. Revisit for an electronics storefront |
+| Product comparison | ✅ | Batch 58: pick up to 4 from a product card or product page; a corner button opens the side-by-side table, and a 5th is refused | — | Built in Batch 58. The earlier "not for fashion" call was reversed — the owner asked for it, and the unused `CompareItem` table is now in use |
 | Seller info (marketplaces) | ➖ | | **No** | We aren't a marketplace (section 2) |
 | EMI/installment info | 🟡 | No fake line any more (bug B2) | Later | Real EMI only through SSLCommerz's EMI option, shown only when the shop turns it on |
 | AR try-on | ❌ | | **No** | Expensive and immature; no BD shop needs it now |
@@ -156,7 +158,7 @@ Checked on 2026-10-29 against `main` (Batches 1–50 plus the store-isolation fi
 | Store credit and wallet balance | ✅ | Wallet with cashback, part-pay at checkout | — | |
 | Gift cards | ❌ | | Later | See Marketing |
 | Saved cards (tokenized) | ❌ | | **No** | The gateways handle cards; storing tokens brings card-security rules for little gain |
-| Partial or split payments | 🟡 | Wallet + another method ✅; no "pay the delivery charge in advance, rest on delivery" | Later (advance) | *Owner's call: not now.* Many BD shops ask for the delivery charge up front on COD orders to cut fake orders |
+| Partial or split payments | ✅ | Batch 58: an order takes up to 5 payment lines (deposit + balance, cash + bKash + …); cash can be recorded on a COD order afterwards; packing a parcel asks only for the rest | — | Built in Batch 58. This covers the "pay the delivery charge up front, rest on delivery" case the earlier note asked for |
 | 3D Secure and OTP verification | ✅ | Done by the gateways | — | |
 | Multi-currency payments | ❌ | | **No** | Taka only (see currency switcher) |
 
@@ -179,7 +181,7 @@ Checked on 2026-10-29 against `main` (Batches 1–50 plus the store-isolation fi
 | Wallet and store credit balance | ✅ | | — | |
 | Loyalty points and rewards | ✅ | Levels, member discount, cashback | — | |
 | Referral program | ✅ | | — | |
-| My reviews | ❌ | | Later | Small |
+| My reviews | ✅ | Batch 59: Account → My reviews lists delivered products under "Waiting for your review"; writing one moves it to "Your reviews" | — | Built in Batch 59 |
 | Notification preferences | 🟡 | Newsletter on/off, WhatsApp opt-in | Later | Enough for now |
 | Newsletter subscription management | ✅ | Account switch and unsubscribe page | — | |
 | Account deletion and data download | ✅ | A self-serve delete and export in the account | — | Facebook and Google sign-in require it before they approve the app, and it's the right thing to offer |
@@ -535,8 +537,8 @@ Sizes: **M** about one batch of normal work, **L** a large batch. A phase can be
 
 **Admin and super admin screens:** built for laptop screens only (owner's call); phone layouts are not a goal.
 
-**Later, when a shop needs it:** countdown in the announcement bar; recent searches; rule-based collections; "frequently bought together"; real EMI; save for later; gift cards; advance payment on COD; "My reviews"; notification settings; push; affiliates; personalised recommendations; cookie banner; accessibility audit; captcha; a "to do" card on the dashboard; price-drop alerts; barcodes; custom labels; bulk price and stock edit; category banner and drag-and-drop order; hide-when-out-of-stock; return pickup booking; editable return reasons; Paperfly; own riders; customer notes; email campaigns; recommendation rules; device list; required checkout fields; webhooks; POS; AI descriptions.
+**Later, when a shop needs it:** countdown in the announcement bar; recent searches; rule-based collections; "frequently bought together"; real EMI; save for later; gift cards; notification settings; push; affiliates; personalised recommendations; cookie banner; accessibility audit; captcha; a "to do" card on the dashboard; price-drop alerts; barcodes; custom labels; bulk price and stock edit; category banner and drag-and-drop order; hide-when-out-of-stock; return pickup booking; editable return reasons; Paperfly; own riders; customer notes; email campaigns; recommendation rules; device list; required checkout fields; webhooks; POS; AI descriptions.
 
 **Dropped on the 2026-11-02 recheck (were on the Later list):** warranty field per product; bundle products; exit-intent pop-ups; digital products; subscriptions; our own conversion-rate figure (Google Analytics gives it). Price-drop alerts moved the other way — from the Not-planned list to **Later** — because the back-in-stock alerts already store a product and a contact and send SMS or email.
 
-**Not planned, with reasons above:** marketplace features, foreign payments (Apple/Google Pay, PayPal, Stripe, Razorpay), BNPL, saved cards, multi-currency, languages beyond Bangla and English, RTL, voice and image search, AR, 360° photos, product comparison, spin wheel, fake social proof, Instagram feed, blog comments, helpful votes, multiple wishlists, Apple sign-in, customer 2FA, address autocomplete, custom order statuses, attribute sets, batch/expiry tracking, A/B testing, plugins, cache button, invoice designer, own live chat and ticket system, IP allow-list, ERP link, mobile admin app, plus the six dropped on the 2026-11-02 recheck (above).
+**Not planned, with reasons above:** marketplace features, foreign payments (Apple/Google Pay, PayPal, Stripe, Razorpay), BNPL, saved cards, multi-currency, languages beyond Bangla and English, RTL, voice and image search, AR, 360° photos, spin wheel, fake social proof, Instagram feed, blog comments, helpful votes, multiple wishlists, Apple sign-in, customer 2FA, address autocomplete, custom order statuses, attribute sets, batch/expiry tracking, A/B testing, plugins, cache button, invoice designer, own live chat and ticket system, IP allow-list, ERP link, mobile admin app, plus the six dropped on the 2026-11-02 recheck (above).
